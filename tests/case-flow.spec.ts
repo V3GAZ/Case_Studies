@@ -1,25 +1,32 @@
 import { expect, test } from '@playwright/test';
 
-test('vollständiger M.I.U.-Fallaktenablauf', async ({ page }) => {
+test('vollständiger M.I.U.-Vault-Ablauf', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   page.on('pageerror', error => errors.push(error.message));
 
   await page.goto('/');
   await expect(page.getByTestId('case-stage')).toBeVisible();
-  const ikea = page.getByTestId('case-ikea-active');
-  await expect(ikea).toBeVisible();
+  await page.getByLabel('Menü öffnen').click();
+  await page.getByRole('button', { name: /02 Pinnwand/ }).click();
+  await expect(page.getByTestId('board-view')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('case-stage')).toBeVisible();
 
-  const beforeHover = await ikea.evaluate(element => getComputedStyle(element).transform);
-  await ikea.hover();
-  await page.waitForTimeout(350);
-  const afterHover = await ikea.evaluate(element => getComputedStyle(element).transform);
-  expect(afterHover).not.toBe(beforeHover);
-
-  await page.keyboard.press('ArrowRight');
-  await expect(page.getByTestId('case-case-02-active')).toBeVisible();
-  await page.keyboard.press('ArrowLeft');
-  await expect(page.getByTestId('case-ikea-active')).toBeVisible();
+  await page.getByLabel('Menü öffnen').click();
+  await page.getByRole('button', { name: /03 Archiv Vault/ }).click();
+  await expect(page.getByTestId('vault-view')).toBeVisible();
+  await page.getByLabel('Archiv Vault Codepanel öffnen').click();
+  await expect(page.getByTestId('vault-code-view')).toBeVisible();
+  await page.getByLabel('Codeziffer 1').fill('1');
+  await expect(page.getByLabel('Code bestätigen')).toBeDisabled();
+  for (let index = 0; index < 8; index += 1) await page.getByLabel(`Codeziffer ${index + 1}`).fill(String(index + 1));
+  await page.getByLabel('Code bestätigen').click();
+  await expect(page.getByText('ZUGRIFF VERWEIGERT', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('vault-view')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('case-stage')).toBeVisible();
 
   await page.getByTestId('case-ikea-active').click();
   await page.waitForTimeout(2_000);
@@ -29,10 +36,13 @@ test('vollständiger M.I.U.-Fallaktenablauf', async ({ page }) => {
   await page.getByTestId('catalog-preview').click();
   await page.waitForTimeout(2_000);
   await expect(page.getByTestId('catalog-reader')).toBeVisible();
+  await page.getByLabel('Vergrößern').click();
+  await expect(page.locator('.reader-tools output')).toHaveText('115%');
+  await page.getByRole('button', { name: 'BREITE' }).click();
+  await expect(page.locator('.page-spread')).toHaveClass(/fit-width/);
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('open-case')).toBeVisible();
-
-  await page.getByRole('button', { name: /FALLAKTE SCHLIESSEN/ }).click();
+  await page.keyboard.press('Escape');
   await expect(page.getByTestId('case-stage')).toBeVisible();
   await page.getByLabel('Menü öffnen').click();
   await expect(page.getByText('M.I.U. / BEREICHE', { exact: true }).locator('..')).toHaveAttribute('aria-hidden', 'false');
